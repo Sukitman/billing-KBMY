@@ -381,46 +381,58 @@
         }
 
         // ===== FUNGSI PELANGGAN =====
-        function tambahPelanggan() {
-            const nama = document.getElementById('namaPel').value.trim();
-            const telp = document.getElementById('telpPel').value.trim();
-            const alamat = document.getElementById('alamatPel').value.trim();
-            const paketId = document.getElementById('pilihPaket').value;
-            const bulan = document.getElementById('bulanTagih').value;
-            const agen = document.getElementById('pilihAgen').value;
+function tambahPelanggan() {
+  // Ambil nilai dari form
+  const nama = document.getElementById('namaPel').value.trim();
+  const telp = document.getElementById('telpPel').value.trim();
+  const alamat = document.getElementById('alamatPel').value.trim();
+  const paketId = document.getElementById('pilihPaket').value;
+  const bulan = document.getElementById('bulanTagih').value;
+  const agen = document.getElementById('pilihAgen').value;
 
-            if (!nama || !telp || !alamat || !paketId || !bulan || !agen) {
-                alert('Lengkapi semua data pelanggan!');
-                return;
-            }
+  // Validasi input
+  if (!nama || !telp || !alamat || !paketId || !bulan || !agen) {
+    alert('Lengkapi semua data pelanggan!');
+    return;
+  }
 
-            const paket = JSON.parse(localStorage.getItem('paket')).find(p => p.id == paketId);
-            const pelanggan = JSON.parse(localStorage.getItem('pelanggan'));
+  // Ambil info paket dari daftar paket
+  const daftarPaket = JSON.parse(localStorage.getItem('paket')) || [];
+  const paket = daftarPaket.find(p => p.id === paketId);
+  
+  if (!paket) {
+    alert('Pilih paket dengan benar!');
+    return;
+  }
 
-            pelanggan.push({
-                id: Date.now(),
-                nama,
-                telp,
-                alamat,
-                paketId: paket.id,
-                paketNama: paket.nama,
-                nominal: paket.harga,
-                bulan,
-                agen,
-                status: 'belum'
-            });
-
-            localStorage.setItem('pelanggan', JSON.stringify(pelanggan));
-
-            document.getElementById('namaPel').value = '';
-            document.getElementById('telpPel').value = '';
-            document.getElementById('alamatPel').value = '';
-            document.getElementById('pilihPaket').value = '';
-            document.getElementById('bulanTagih').value = '';
-            document.getElementById('pilihAgen').value = '';
-
-            muatPelanggan();
-        }
+  // ✅ SIMPAN KE FIREBASE — muncul di semua HP!
+  db.ref('pelanggan').push({
+    nama: nama,
+    telepon: telp,
+    alamat: alamat,
+    paketId: paketId,
+    paketNama: paket.nama,
+    nominal: paket.harga,
+    bulanTagih: bulan,
+    agen: agen,
+    wilayah: agen,
+    sudahBayar: false,
+    tanggalDaftar: new Date().toLocaleDateString('id-ID')
+  }, function(error) {
+    if (error) {
+      alert('❌ Gagal menyimpan: ' + error);
+    } else {
+      alert('✅ Berhasil!\nData tersimpan ke Firebase.\nAkan muncul di semua perangkat.');
+      // Kosongkan form setelah berhasil
+      document.getElementById('namaPel').value = '';
+      document.getElementById('telpPel').value = '';
+      document.getElementById('alamatPel').value = '';
+      document.getElementById('pilihPaket').value = '';
+      document.getElementById('bulanTagih').value = '';
+      document.getElementById('pilihAgen').value = '';
+    }
+  });
+}
 
         function muatPelanggan() {
             const pelanggan = JSON.parse(localStorage.getItem('pelanggan'));
@@ -651,8 +663,27 @@ function muatLaporan() {
         muatPaketKeDropdown();
         muatAgenKeDropdown();
         muatPelanggan();
-   
-   </script>
+</script>
+
+<!-- === TEMPEL KODE FIREBASE DI SINI === -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAtUj_u5gt2w-0j6FQFHjMgxf18zX0qp4E",
+  authDomain: "kbmy22.firebaseapp.com",
+  databaseURL: "https://kbmy22-default-rtdb.firebaseio.com",
+  projectId: "kbmy22",
+  storageBucket: "kbmy22.appspot.com",
+  messagingSenderId: "813450274429",
+  appId: "1:813450274429:web:043075165994449cdcf314"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+</script>
+
 </body>
 </html>
 
