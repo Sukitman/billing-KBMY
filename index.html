@@ -82,8 +82,7 @@
         users.admin = { pass: 'admin123', role: 'admin', nama: 'Administrator' };
         localStorage.setItem('users', JSON.stringify(users));
     }
-
-    function login() {
+function login() {
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
         const pesanError = document.getElementById('errorMsg');
@@ -105,6 +104,26 @@
             pesanError.style.display = 'block';
         }
     }
-    </script>
+	
+</script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAtUj_u5gt2w-0j6FQFHjMgxf18zX0qp4E",
+  authDomain: "kbmy22.firebaseapp.com",
+  databaseURL: "https://kbmy22-default-rtdb.firebaseio.com",
+  projectId: "kbmy22",
+  storageBucket: "kbmy22.appspot.com",
+  messagingSenderId: "813450274429",
+  appId: "1:813450274429:web:043075165994449cdcf314"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+</script>
+
 </body>
 </html>
