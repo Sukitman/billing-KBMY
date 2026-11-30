@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Admin — KBMY.NET</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f1f5f9; padding-bottom: 40px; }
+        .header {
+            background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+            color: white;
+            padding: 20px;
+            position: sticky;
+            top: 0;
+        }
+        .header h2 { font-size: 20px; }
+        .logout { float: right; background: rgba(255,255,255,0.25); border: none; color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+        .jam { text-align: right; color: #e0f2fe; font-size: 14px; margin-top: 5px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 12px 20px; background: white; border-radius: 8px; cursor: pointer; font-weight: 500; color: #475569; }
+        .tab.active { background: #2563eb; color: white; }
+        .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card h3 { color: #1e293b; margin-bottom: 18px; font-size: 17px; }
+        .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 160px; margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; color: #475569; font-size: 14px; }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-hapus { background: #ef4444; color: white; padding: 5px 10px; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge.belum { background: #fee2e2; color: #dc2626; }
+        .badge.sudah { background: #dcfce7; color: #16a34a; }
+        .hidden { display: none !important; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .stat-box { background: #f8fafc; padding: 15px; border-radius: 8px; text-align: center; }
+        .stat-box h4 { font-size: 24px; color: #1e3a8a; }
+        .stat-box p { font-size: 13px; color: #64748b; }
+        .chart-wrap { max-width: 300px; margin: 0 auto; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="logout" onclick="keluar()">Keluar</button>
+        <h2>Panel Administrator — KBMY.NET</h2>
+        <div class="jam" id="jamSekarang"></div>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <div class="tab" onclick="bukaTab('paket')">📦 Paket Internet</div>
+            <div class="tab active" onclick="bukaTab('pelanggan')">👤 Data Pelanggan</div>
+            <div class="tab" onclick="bukaTab('agen')">👥 Kelola Agen</div>
+            <div class="tab" onclick="bukaTab('laporan')">📊 Laporan & Diagram</div>
+        </div>
+
+        <!-- 📦 BAGIAN JENIS PAKET INTERNET -->
+        <div id="paket-tab">
+            <div class="card">
+                <h3>Tambah Paket Internet Baru</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nama Paket</label>
+                        <input type="text" id="namaPaket" placeholder="Contoh: Paket 10 Mbps">
+                    </div>
+                    <div class="form-group">
+                        <label>Kecepatan</label>
+                        <input type="text" id="kecepatan" placeholder="Contoh: 10 Mbps">
+                    </div>
+                    <div class="form-group">
+                        <label>Harga Bulanan (Rp)</label>
+                        <input type="number" id="hargaPaket" placeholder="100000">
+                    </div>
+                    <div class="form-group" style="align-self: flex-end;">
+                        <button class="btn btn-primary" onclick="tambahPaket()">Simpan Paket</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Daftar Paket Internet Tersedia</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Paket</th>
+                            <th>Kecepatan</th>
+                            <th>Harga Bulanan</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiPaket"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 👤 BAGIAN PELANGGAN -->
+        <div id="pelanggan-tab" class="hidden">
+            <div class="card">
+                <h3>Tambah Pelanggan Baru</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nama Pelanggan</label>
+                        <input type="text" id="namaPel" placeholder="Nama lengkap">
+                    </div>
+                    <div class="form-group">
+                        <label>Nomor Telepon</label>
+                        <input type="tel" id="telpPel" placeholder="08xx-xxxx-xxxx">
+                    </div>
+                    <div class="form-group">
+                        <label>Alamat</label>
+                        <input type="text" id="alamatPel" placeholder="Alamat lengkap">
+                    </div>
+                    <div class="form-group">
+                        <label>Paket Internet</label>
+                        <select id="pilihPaket">
+                            <option value="">-- Pilih Paket --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Bulan Tagihan</label>
+                        <input type="month" id="bulanTagih">
+                    </div>
+                    <div class="form-group">
+                        <label>Wilayah / Agen</label>
+                        <select id="pilihAgen">
+                            <option value="">-- Pilih Agen --</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="tambahPelanggan()">Simpan Pelanggan</button>
+            </div>
+
+            <div class="card">
+                <h3>Daftar Tagihan Pelanggan</h3>
+                <table id="tabelPelanggan">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>No. Telpon</th>
+                            <th>Alamat</th>
+                            <th>Paket Internet</th>
+                            <th>Bulan</th>
+                            <th>Nominal</th>
+                            <th>Agen</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiPelanggan"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 👥 BAGIAN AGEN -->
+        <div id="agen-tab" class="hidden">
+            <div class="card">
+                <h3>Tambah Agen Baru</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nama Lengkap Agen</label>
+                        <input type="text" id="namaAgen" placeholder="Nama agen">
+                    </div>
+                    <div class="form-group">
+                        <label>Nama Pengguna (Login)</label>
+                        <input type="text" id="userAgen" placeholder="username_agen">
+                    </div>
+                    <div class="form-group">
+                        <label>Kata Sandi</label>
+                        <input type="password" id="passAgen" placeholder="Kata sandi">
+                    </div>
+                    <div class="form-group">
+                        <label>Wilayah Bertugas</label>
+                        <input type="text" id="wilayahAgen" placeholder="Nama wilayah">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="tambahAgen()">Buat Akun Agen</button>
+            </div>
+
+            <div class="card">
+                <h3>Daftar Agen</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Agen</th>
+                            <th>Username</th>
+                            <th>Wilayah</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiAgen"></tbody>
+                </table>
+            </div>
+        </div>
+
+       <!-- 📊 BAGIAN LAPORAN & DIAGRAM -->
+        <div id="laporan-tab" class="hidden">
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Ringkasan Pembayaran</h3>
+                    <div class="stat-box" style="cursor:pointer;" onclick="tampilDaftar('semua')">
+                        <h4 id="jmlTotal">0</h4>
+                        <p>Total Pelanggan (klik lihat)</p>
+                    </div>
+                    <div class="stat-box" style="margin-top:10px; cursor:pointer; background:#dcfce7;" onclick="tampilDaftar('sudah')">
+                        <h4 id="jmlSudah" style="color:#16a34a">0</h4>
+                        <p>Sudah Bayar (klik lihat)</p>
+                    </div>
+                    <div class="stat-box" style="margin-top:10px; cursor:pointer; background:#fee2e2;" onclick="tampilDaftar('belum')">
+                        <h4 id="jmlBelum" style="color:#dc2626">0</h4>
+                        <p>Belum Bayar (klik lihat)</p>
+                    </div>
+                    <div class="stat-box" style="margin-top:10px; background:#e0f2fe">
+                        <h4 id="persenBayar" style="color:#0369a1">0%</h4>
+                        <p>Persentase Pembayaran</p>
+                    </div>
+					<!-- ✅ BARU DITAMBAHKAN -->
+                    <div class="summary-box">
+                    <h4>Total Uang Masuk</h4>
+                    <p class="amount" id="totalUangMasuk">Rp 0</p>
+                </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="text-align:center">Diagram Pembayaran</h3>
+                    <div class="chart-wrap">
+                        <canvas id="lingkaranChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 📋 DAFTAR PELANGGAN BERDASARKAN STATUS -->
+            <div class="card" id="daftarDetail" style="display:none;">
+                <h3 id="judulDaftar">Daftar Pelanggan</h3>
+                <button class="btn" style="margin-bottom:15px; background:#e2e8f0;" onclick="tutupDaftar()">Tutup</button>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Pelanggan</th>
+                            <th>No. Telpon</th>
+                            <th>Alamat</th>
+                            <th>Paket</th>
+                            <th>Nominal</th>
+                            <th>Agen</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiDetail"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>Riwayat Pembayaran</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Pelanggan</th>
+                            <th>Paket</th>
+                            <th>No. Telpon</th>
+                            <th>Tanggal Bayar</th>
+                            <th>Diterima Oleh</th>
+                            <th>Nominal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="isiRiwayat"></tbody>
+                </table>
+            </div>
+        </div>
+
+    <script>
+        // Cek login
+        const user = JSON.parse(sessionStorage.getItem('user'));
+        if (!user || user.role !== 'admin') {
+            window.location.href = 'index.html';
+        }
+
+        // Jam berjalan
+        function tampilJam() {
+            const sekarang = new Date();
+            const opt = { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' };
+            document.getElementById('jamSekarang').innerText = sekarang.toLocaleDateString('id-ID', opt);
+        }
+        tampilJam();
+        setInterval(tampilJam, 1000);
+
+        // Inisialisasi penyimpanan
+        if (!localStorage.getItem('paket')) localStorage.setItem('paket', '[]');
+        if (!localStorage.getItem('pelanggan')) localStorage.setItem('pelanggan', '[]');
+        if (!localStorage.getItem('agen')) localStorage.setItem('agen', '[]');
+        if (!localStorage.getItem('riwayat')) localStorage.setItem('riwayat', '[]');
+        if (!localStorage.getItem('users')) localStorage.setItem('users', JSON.stringify({admin:{pass:'admin123',role:'admin',nama:'Administrator'}}));
+
+        let chartLingkaran = null;
+
+        function bukaTab(nama) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('paket-tab').classList.add('hidden');
+            document.getElementById('pelanggan-tab').classList.add('hidden');
+            document.getElementById('agen-tab').classList.add('hidden');
+            document.getElementById('laporan-tab').classList.add('hidden');
+            document.getElementById(nama + '-tab').classList.remove('hidden');
+            
+            if (nama === 'paket') muatPaket();
+            if (nama === 'pelanggan') { muatPaketKeDropdown(); muatAgenKeDropdown(); muatPelanggan(); }
+            if (nama === 'agen') muatAgen();
+            if (nama === 'laporan') muatLaporan();
+        }
+
+        function keluar() {
+            sessionStorage.removeItem('user');
+            window.location.href = 'index.html';
+        }
+
+        // ===== FUNGSI PAKET INTERNET =====
+        function tambahPaket() {
+            const nama = document.getElementById('namaPaket').value.trim();
+            const kecepatan = document.getElementById('kecepatan').value.trim();
+            const harga = parseInt(document.getElementById('hargaPaket').value);
+            
+            if (!nama || !kecepatan || !harga) { alert('Lengkapi semua data!'); return; }
+            
+            const paket = JSON.parse(localStorage.getItem('paket'));
+            paket.push({ id: Date.now(), nama, kecepatan, harga });
+            localStorage.setItem('paket', JSON.stringify(paket));
+            
+            document.getElementById('namaPaket').value = '';
+            document.getElementById('kecepatan').value = '';
+            document.getElementById('hargaPaket').value = '';
+            
+            muatPaket();
+            muatPaketKeDropdown();
+        }
+
+        function muatPaket() {
+            const paket = JSON.parse(localStorage.getItem('paket'));
+            const tbody = document.getElementById('isiPaket');
+            tbody.innerHTML = '';
+            paket.forEach(p => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${p.nama}</strong></td>
+                        <td>${p.kecepatan}</td>
+                                               <td>Rp ${p.harga.toLocaleString('id-ID')}</td>
+                        <td>
+                            <button class="btn btn-hapus" onclick="hapusPaket(${p.id})">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function hapusPaket(id) {
+            if (confirm('Yakin ingin menghapus paket ini?')) {
+                let paket = JSON.parse(localStorage.getItem('paket'));
+                paket = paket.filter(p => p.id !== id);
+                localStorage.setItem('paket', JSON.stringify(paket));
+                muatPaket();
+                muatPaketKeDropdown();
+            }
+        }
+
+        function muatPaketKeDropdown() {
+            const paket = JSON.parse(localStorage.getItem('paket'));
+            const sel = document.getElementById('pilihPaket');
+            sel.innerHTML = '<option value="">-- Pilih Paket --</option>';
+            paket.forEach(p => {
+                sel.innerHTML += `<option value="${p.id}">${p.nama} — Rp ${p.harga.toLocaleString('id-ID')}</option>`;
+            });
+        }
+
+        // ===== FUNGSI PELANGGAN =====
+        function tambahPelanggan() {
+            const nama = document.getElementById('namaPel').value.trim();
+            const telp = document.getElementById('telpPel').value.trim();
+            const alamat = document.getElementById('alamatPel').value.trim();
+            const paketId = document.getElementById('pilihPaket').value;
+            const bulan = document.getElementById('bulanTagih').value;
+            const agen = document.getElementById('pilihAgen').value;
+
+            if (!nama || !telp || !alamat || !paketId || !bulan || !agen) {
+                alert('Lengkapi semua data pelanggan!');
+                return;
+            }
+
+            const paket = JSON.parse(localStorage.getItem('paket')).find(p => p.id == paketId);
+            const pelanggan = JSON.parse(localStorage.getItem('pelanggan'));
+
+            pelanggan.push({
+                id: Date.now(),
+                nama,
+                telp,
+                alamat,
+                paketId: paket.id,
+                paketNama: paket.nama,
+                nominal: paket.harga,
+                bulan,
+                agen,
+                status: 'belum'
+            });
+
+            localStorage.setItem('pelanggan', JSON.stringify(pelanggan));
+
+            document.getElementById('namaPel').value = '';
+            document.getElementById('telpPel').value = '';
+            document.getElementById('alamatPel').value = '';
+            document.getElementById('pilihPaket').value = '';
+            document.getElementById('bulanTagih').value = '';
+            document.getElementById('pilihAgen').value = '';
+
+            muatPelanggan();
+        }
+
+        function muatPelanggan() {
+            const pelanggan = JSON.parse(localStorage.getItem('pelanggan'));
+            const tbody = document.getElementById('isiPelanggan');
+            tbody.innerHTML = '';
+            pelanggan.forEach(p => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${p.nama}</td>
+                        <td>${p.telp}</td>
+                        <td>${p.alamat}</td>
+                        <td>${p.paketNama}</td>
+                        <td>${p.bulan}</td>
+                        <td>Rp ${(p.nominal || 0).toLocaleString('id-ID')}</td>
+                        <td>${p.agen}</td>
+                        <td><span class="badge ${p.status}">${p.status === 'sudah' ? 'Sudah Bayar' : 'Belum Bayar'}</span></td>
+                        <td>
+                            <button class="btn btn-hapus" onclick="hapusPelanggan(${p.id})">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function hapusPelanggan(id) {
+            if (confirm('Yakin ingin menghapus data ini?')) {
+                let pelanggan = JSON.parse(localStorage.getItem('pelanggan'));
+                pelanggan = pelanggan.filter(p => p.id !== id);
+                localStorage.setItem('pelanggan', JSON.stringify(pelanggan));
+                muatPelanggan();
+            }
+        }
+
+        // ===== FUNGSI AGEN =====
+        function muatAgenKeDropdown() {
+            const agen = JSON.parse(localStorage.getItem('agen'));
+            const sel = document.getElementById('pilihAgen');
+            sel.innerHTML = '<option value="">-- Pilih Agen --</option>';
+            agen.forEach(a => {
+                sel.innerHTML += `<option value="${a.username}">${a.nama} — ${a.wilayah}</option>`;
+            });
+        }
+
+        function tambahAgen() {
+            const nama = document.getElementById('namaAgen').value.trim();
+            const username = document.getElementById('userAgen').value.trim();
+            const password = document.getElementById('passAgen').value;
+            const wilayah = document.getElementById('wilayahAgen').value.trim();
+
+            if (!nama || !username || !password || !wilayah) {
+                alert('Lengkapi semua data agen!');
+                return;
+            }
+
+            const agen = JSON.parse(localStorage.getItem('agen'));
+            const users = JSON.parse(localStorage.getItem('users'));
+
+            if (users[username]) {
+                alert('Nama pengguna sudah ada, gunakan yang lain!');
+                return;
+            }
+
+            agen.push({ id: Date.now(), nama, username, wilayah });
+            users[username] = { pass: password, role: 'agen', nama };
+
+            localStorage.setItem('agen', JSON.stringify(agen));
+            localStorage.setItem('users', JSON.stringify(users));
+
+            document.getElementById('namaAgen').value = '';
+            document.getElementById('userAgen').value = '';
+            document.getElementById('passAgen').value = '';
+            document.getElementById('wilayahAgen').value = '';
+
+            muatAgen();
+            muatAgenKeDropdown();
+        }
+
+        function muatAgen() {
+            const agen = JSON.parse(localStorage.getItem('agen'));
+            const tbody = document.getElementById('isiAgen');
+            tbody.innerHTML = '';
+            agen.forEach(a => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${a.nama}</td>
+                        <td>${a.username}</td>
+                        <td>${a.wilayah}</td>
+                        <td>
+                            <button class="btn btn-hapus" onclick="hapusAgen(${a.id}, '${a.username}')">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function hapusAgen(id, username) {
+            if (confirm('Yakin ingin menghapus agen ini?')) {
+                let agen = JSON.parse(localStorage.getItem('agen'));
+                let users = JSON.parse(localStorage.getItem('users'));
+                agen = agen.filter(a => a.id !== id);
+                delete users[username];
+                localStorage.setItem('agen', JSON.stringify(agen));
+                localStorage.setItem('users', JSON.stringify(users));
+                muatAgen();
+                muatAgenKeDropdown();
+            }
+        }
+
+        // ===== FUNGSI LAPORAN & DIAGRAM =====
+		
+function muatLaporan() {
+    const pelanggan = JSON.parse(localStorage.getItem('pelanggan')) || [];
+    const riwayat = JSON.parse(localStorage.getItem('riwayat')) || [];
+
+    const total = pelanggan.length;
+    const sudah = pelanggan.filter(p => p.status === 'sudah').length;
+    const belum = total - sudah;
+    const persen = total > 0 ? Math.round((sudah / total) * 100) : 0;
+
+    // HITUNG TOTAL UANG MASUK
+    let totalUangMasuk = 0;
+    pelanggan.forEach(p => {
+        if (p.status === 'sudah' && p.nominal) {
+            totalUangMasuk += p.nominal;
+        }
+    });
+
+    document.getElementById('jmlTotal').innerText = total;
+    document.getElementById('jmlSudah').innerText = sudah;
+    document.getElementById('jmlBelum').innerText = belum;
+    document.getElementById('persenBayar').innerText = persen + '%';
+    
+    // TAMPILKAN TOTAL UANG MASUK — INI BAGIAN PENTING
+    document.getElementById('totalUangMasuk').innerText = 'Rp ' + totalUangMasuk.toLocaleString('id-ID');
+
+    // Riwayat pembayaran
+    const tbody = document.getElementById('isiRiwayat');
+    tbody.innerHTML = '';
+    riwayat.reverse().forEach(r => {
+        tbody.innerHTML += `
+        <tr>
+            <td>${r.namaPelanggan}</td>
+            <td>${r.paketNama}</td>
+            <td>${r.noTelepon || ''}</td>
+            <td>${r.tanggal}</td>
+            <td>${r.diterimaOleh || ''}</td>
+            <td>Rp ${(r.nominal || 0).toLocaleString('id-ID')}</td>
+        </tr>`;
+    });
+
+            // Diagram lingkaran
+            const ctx = document.getElementById('lingkaranChart').getContext('2d');
+            if (chartLingkaran) chartLingkaran.destroy();
+            chartLingkaran = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Sudah Bayar', 'Belum Bayar'],
+                    datasets: [{
+                        data: [sudah, belum],
+                        backgroundColor: ['#16a34a', '#dc2626'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+        // ===== FUNGSI KLIK LIHAT DAFTAR =====
+        function tampilDaftar(jns) {
+            const pelanggan = JSON.parse(localStorage.getItem('pelanggan'));
+            const kotak = document.getElementById('daftarDetail');
+            const judul = document.getElementById('judulDaftar');
+            const tbody = document.getElementById('isiDetail');
+            
+            let dataTampil = [];
+            let teksJudul = '';
+            
+            switch(jns) {
+                case 'semua':
+                    teksJudul = '📋 Semua Pelanggan';
+                    dataTampil = pelanggan;
+                    break;
+                case 'sudah':
+                    teksJudul = '✅ Pelanggan Sudah Bayar';
+                    dataTampil = pelanggan.filter(p => p.status === 'sudah');
+                    break;
+                case 'belum':
+                    teksJudul = '🔴 Pelanggan Belum Bayar';
+                    dataTampil = pelanggan.filter(p => p.status === 'belum');
+                    break;
+            }
+            
+            judul.innerText = teksJudul + ` (${dataTampil.length} orang)`;
+            tbody.innerHTML = '';
+            
+            if (dataTampil.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b; padding:20px;">Tidak ada data</td></tr>';
+            } else {
+                dataTampil.forEach(p => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${p.nama}</strong></td>
+                            <td>${p.telp}</td>
+                            <td>${p.alamat}</td>
+                            <td>${p.paketNama}</td>
+                            <td>Rp ${p.nominal.toLocaleString('id-ID')}</td>
+                            <td>${p.agen}</td>
+                            <td><span class="badge ${p.status}">${p.status === 'sudah' ? 'Sudah Bayar' : 'Belum Bayar'}</span></td>
+                        </tr>
+                    `;
+                });
+            }
+            
+            kotak.style.display = 'block';
+            kotak.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function tutupDaftar() {
+            document.getElementById('daftarDetail').style.display = 'none';
+        }
+
+        // Muat data saat halaman dibuka
+        muatPaket();
+        muatPaketKeDropdown();
+        muatAgenKeDropdown();
+        muatPelanggan();
+   
+   </script>
+</body>
+</html>
+
