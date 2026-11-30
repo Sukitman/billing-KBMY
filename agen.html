@@ -193,7 +193,27 @@
         }
 
         // Muat saat halaman dibuka
-        muatPelanggan();
-    </script>
+       muatPelanggan();
+
+</script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAtUj_u5gt2w-0j6FQFHjMgxf18zX0qp4E",
+  authDomain: "kbmy22.firebaseapp.com",
+  databaseURL: "https://kbmy22-default-rtdb.firebaseio.com",
+  projectId: "kbmy22",
+  storageBucket: "kbmy22.appspot.com",
+  messagingSenderId: "813450274429",
+  appId: "1:813450274429:web:043075165994449cdcf314"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+</script>
+
 </body>
 </html>
